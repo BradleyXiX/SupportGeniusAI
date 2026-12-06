@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SupportGenius AI — Live Widget Placement Preview on a sample business storefront.">
+  <title>SupportGenius AI — Live Widget Placement Preview</title>
+
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
+  <link rel="preload" href="/assets/fonts/display-1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/body-1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/widget.css">
+  <link rel="stylesheet" href="/widget-demo/demo.css">
+
+  <!-- Vendored Markdown & Sanitizer (CSP Compliant) -->
+  <script src="/vendor/marked.min.js" defer></script>
+  <script src="/vendor/purify.min.js" defer></script>
+</head>
+<body data-page="widget-demo">
+  <a href="#main-content" class="demo-skip-link">Skip to storefront preview</a>
+
+  <div class="demo-shell">
+    <!-- Preview Navigation Bar -->
+    <header class="demo-header">
+      <div class="demo-header-inner">
+        <a href="/" class="brand-lockup" aria-label="SupportGenius AI home">
+          <img src="/assets/brand/supportgenius-mark.svg" width="32" height="32" alt="" class="brand-prism-mark" aria-hidden="true">
+          <span class="demo-brand-title">SupportGenius <small class="demo-brand-accent">AI</small></span>
+        </a>
+
+        <span class="demo-preview-pill">Live Widget Placement Preview</span>
+
+        <nav class="demo-nav" aria-label="Preview Navigation">
+          <a href="/" class="demo-nav-link">Overview</a>
+          <a href="/console/" class="demo-nav-cta">Open Signal Desk <span aria-hidden="true">&nearr;</span></a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="demo-main">
+      <!-- Sample Storefront Hero -->
+      <section class="storefront-hero" aria-labelledby="storefront-title">
+        <div class="storefront-hero-copy">
+          <p class="demo-eyebrow">ILLUSTRATIVE STOREFRONT PREVIEW &bull; WIDGET PLACEMENT</p>
+          <h1 id="storefront-title">See how the floating assistant sits on your site.</h1>
+          <p class="storefront-lead">
+            This sample business storefront demonstrates the reusable SupportGenius AI widget mounted in the bottom-right corner. Open the Support launcher to ask questions grounded in the configured knowledge base.
+          </p>
+          <div class="storefront-actions">
+            <button type="button" id="open-widget-cta" class="demo-btn-primary">
+              Try the live widget <span aria-hidden="true">&searr;</span>
+            </button>
+            <a href="/console/" class="demo-btn-secondary">Full Signal Desk console <span aria-hidden="true">&nearr;</span></a>
+          </div>
+        </div>
+
+        <!-- Client Integration Snippet Card -->
+        <aside class="snippet-card" aria-labelledby="snippet-heading">
+          <div class="snippet-card-header">
+            <div>
+              <p class="demo-eyebrow">INTEGRATION</p>
+              <h2 id="snippet-heading" class="snippet-title">Client Integration Snippet</h2>
+            </div>
+            <button type="button" id="copy-snippet-btn" class="snippet-copy-btn">
+              Copy Snippet
+            </button>
+          </div>
+
+          <pre class="snippet-code-block"><code id="integration-snippet-code">&lt;script src="https://supportgenius-ai.onrender.com/widget.js" defer&gt;&lt;/script&gt;</code></pre>
+
+          <p id="copy-snippet-status" class="snippet-copy-status" role="status" aria-live="polite"></p>
+
+          <p class="snippet-scope-note">
+            Tailored single-business deployments configure <code>PUBLIC_ORIGIN</code> / <code>CORS_ALLOWED_ORIGINS</code> and <code>server/data/docs/</code> for the client&rsquo;s domain and knowledge base.
+          </p>
+        </aside>
+      </section>
+
+      <!-- Sample Storefront Policy Highlights -->
+      <section class="storefront-policies" aria-labelledby="policies-heading">
+        <div class="section-intro">
+          <p class="demo-eyebrow">SAMPLE BUSINESS KNOWLEDGE</p>
+          <h2 id="policies-heading">Storefront information customers ask about most.</h2>
+          <p class="section-subcopy">
+            The floating widget answers questions using the server&rsquo;s configured text and Markdown documents, with customer actions unconditionally disabled.
+          </p>
+        </div>
+
+        <div class="policy-grid">
+          <article class="policy-card">
+            <span class="policy-index">01 / SHIPPING</span>
+            <h3>Delivery timeframes</h3>
+            <p>City orders are delivered within 24 hours; regional orders arrive within 2&ndash;3 business days via local couriers.</p>
+          </article>
+
+          <article class="policy-card">
+            <span class="policy-index">02 / RETURNS</span>
+            <h3>14-day return window</h3>
+            <p>Items returned in their original packaging within 14 days of purchase have refunds processed within 3 business days of receipt.</p>
+          </article>
+
+          <article class="policy-card">
+            <span class="policy-index">03 / HOURS</span>
+            <h3>Support availability</h3>
+            <p>Support is available Monday through Friday during standard business hours, closed on weekends and major holidays.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="demo-footer">
+      <div class="demo-footer-inner">
+        <p class="demo-footer-note">
+          SupportGenius AI &bull; Live Widget Placement Preview. Illustrative storefront layout; no orders, payments, or customer actions are executed.
+        </p>
+        <div class="demo-footer-links">
+          <a href="/" class="demo-text-link">&larr; Back to website</a>
+          <a href="/console/" class="demo-text-link">Open Signal Desk &nearr;</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="/widget.js"></script>
+  <script type="module" src="/widget-demo/demo.js"></script>
+</body>
+</html>
