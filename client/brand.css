@@ -272,7 +272,8 @@ body[data-page="console"] .btn-new-conversation:focus-visible {
   outline-offset: 3px;
 }
 
-body[data-page="console"] .rail-back-link {
+body[data-page="console"] .rail-back-link,
+body[data-page="console"] .rail-widget-link {
   color: var(--muted, #c0bcc0);
   font-size: 14px;
   text-decoration: none;
@@ -283,13 +284,15 @@ body[data-page="console"] .rail-back-link {
   transition: color 0.18s ease;
 }
 
-body[data-page="console"] .rail-back-link:hover {
+body[data-page="console"] .rail-back-link:hover,
+body[data-page="console"] .rail-widget-link:hover {
   color: var(--ink, #f7f7f5);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
-body[data-page="console"] .rail-back-link:focus-visible {
+body[data-page="console"] .rail-back-link:focus-visible,
+body[data-page="console"] .rail-widget-link:focus-visible {
   outline: 3px solid var(--focus-dark, #ffffff);
   outline-offset: 3px;
 }
@@ -582,7 +585,8 @@ body[data-page="console"] .btn-retry-init:focus-visible {
     min-height: 44px;
   }
 
-  body[data-page="console"] .rail-back-link {
+  body[data-page="console"] .rail-back-link,
+  body[data-page="console"] .rail-widget-link {
     font-size: 14px;
     white-space: nowrap;
     min-height: 44px;
@@ -620,7 +624,8 @@ body[data-page="console"] .btn-retry-init:focus-visible {
     justify-content: center;
   }
 
-  body[data-page="console"] .rail-back-link {
+  body[data-page="console"] .rail-back-link,
+  body[data-page="console"] .rail-widget-link {
     flex-shrink: 0;
   }
 }
@@ -632,7 +637,8 @@ body[data-page="console"] .btn-retry-init:focus-visible {
     gap: 8px;
   }
 
-  body[data-page="console"] .rail-back-link {
+  body[data-page="console"] .rail-back-link,
+  body[data-page="console"] .rail-widget-link {
     justify-content: center;
     min-height: 44px;
   }

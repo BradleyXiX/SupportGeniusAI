@@ -130,7 +130,7 @@ test.describe('Task 08: Closing Journey & Branded Footer (.closing & .site-foote
         expect(link.href).toMatch(/^https:\/\/(bradleychiwo\.netlify\.app|www\.linkedin\.com\/in\/bradley-john-chiwo|github\.com\/BradleyXiX)\/?$/);
       } else {
         // App routes
-        expect(link.href).toMatch(/^\/(console\/)?$/);
+        expect(link.href).toMatch(/^\/(console\/|widget-demo\/)?$/);
       }
     }
   });
