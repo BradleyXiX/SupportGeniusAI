@@ -3,12 +3,16 @@ services:
     name: supportgenius-ai
     env: node
     plan: free
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: RETRIEVAL_MODE
+        value: keyword
+      - key: TRUST_PROXY_HOPS
+        value: "2"
       - key: OPENAI_API_KEY
         sync: false
       - key: GEMINI_API_KEY

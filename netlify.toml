@@ -1,0 +1,50 @@
+# SupportGenius AI — Netlify Static Edge CDN + Same-Origin Backend Proxy
+# Serves static frontend assets (client/) instantaneously from Netlify's global CDN
+# while proxying API endpoints same-origin to Render so __Host- SameSite=Strict
+# cookies and exact PUBLIC_ORIGIN validation remain intact.
+
+[build]
+  publish = "client"
+
+[[redirects]]
+  from = "/health"
+  to = "https://supportgenius-ai.onrender.com/health"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/capabilities"
+  to = "https://supportgenius-ai.onrender.com/capabilities"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/session"
+  to = "https://supportgenius-ai.onrender.com/session"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/chat"
+  to = "https://supportgenius-ai.onrender.com/chat"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+
+[[headers]]
+  for = "/assets/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
