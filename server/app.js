@@ -27,8 +27,8 @@ export function createApp(options = {}) {
   // Disable Express fingerprinting banner
   app.disable("x-powered-by");
 
-  // Trust proxy for Docker, Render, and reverse proxies
-  app.set("trust proxy", 1);
+  // Trust proxy for Docker, Render, and multi-hop CDN reverse proxies (e.g. Netlify -> Render = 2)
+  app.set("trust proxy", options.trustProxyHops ?? env.TRUST_PROXY_HOPS);
 
   // Configure Content Security Policy and Security Headers
   app.use(
