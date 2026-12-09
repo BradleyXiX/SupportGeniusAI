@@ -34,6 +34,7 @@ All environment variables are validated at boot by Zod in `server/config/env.js`
 | `CORS_ALLOWED_ORIGINS` | Comma-separated origins | `http://localhost:3000,http://127.0.0.1:3000` | Optional | Additional CORS allowlist entries alongside `PUBLIC_ORIGIN`. |
 | `RATE_LIMIT_WINDOW_MS` | Positive integer | `60000` | Optional | Rate-limiter window in milliseconds (applied independently to `/session` and `/chat`). |
 | `RATE_LIMIT_MAX_REQUESTS` | Positive integer | `10` | Optional | Maximum requests per IP per window on `/session` and `/chat`. |
+| `TRUST_PROXY_HOPS` | Integer (`0`–`10`) | `1` | Optional (`2` behind CDN + Render) | Trusted TLS-terminating proxy hop count passed to Express `app.set("trust proxy", ...)`. |
 
 Generate `SESSION_SECRET` locally before deployment:
 
@@ -61,11 +62,11 @@ Ephemeral in-memory sessions do **not** mean zero external data transmission or 
 
 ## 4. Production HTTPS and reverse proxy topology
 
-Express configures `app.set("trust proxy", 1)` (`server/app.js`), assuming **exactly one trusted TLS-terminating reverse proxy** sits directly in front of the Node process:
+Express configures `app.set("trust proxy", env.TRUST_PROXY_HOPS)` (`server/app.js`, defaulting to `1`), assuming a known number of trusted TLS-terminating reverse proxies sit directly in front of the Node process:
 
 1. **Restricted backend ingress**: Do not expose the Node port directly to the public internet; otherwise clients can spoof `X-Forwarded-For` or `X-Forwarded-Proto`.
 2. **Header sanitization**: The fronting proxy must replace incoming `X-Forwarded-*` headers before forwarding requests.
-3. **Multi-hop proxy chains**: Architectures with multiple proxies (for example, CDN → load balancer → app) do not automatically match `trust proxy: 1` without explicit proxy/CIDR configuration.
+3. **Multi-hop proxy chains (Netlify Edge CDN + Render)**: When `client/` is served from Netlify (`netlify.toml`) and `/health`, `/capabilities`, `/session`, and `/chat` are proxied same-origin to Render (`Browser → Netlify → Render → Express`), set `TRUST_PROXY_HOPS=2` and `PUBLIC_ORIGIN=https://<your-site>.netlify.app` on Render so IP rate limiting reads the real client IP and same-origin `__Host-` cookies remain intact.
 4. **Cookies & Origin**: In `NODE_ENV=production`, session cookies use `__Host-supportgenius_session` with `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, and no `Domain` attribute. `POST /session` and `POST /chat` reject missing or mismatched `Origin` headers with `403 Forbidden`.
 
 ## 5. Local evaluation and hosted deployment

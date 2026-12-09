@@ -213,4 +213,36 @@ describe("Environment Configuration & Schema Validation", () => {
       expect(parsed.LLM_PROVIDER).toBe("gemini");
     });
   });
+
+  describe("TRUST_PROXY_HOPS Configuration", () => {
+    it("defaults TRUST_PROXY_HOPS to 1 and coerces valid integer strings", () => {
+      const defaults = parseEnv({
+        APP_MODE: "demo",
+        SESSION_SECRET: validSecret,
+        PUBLIC_ORIGIN: validOrigin
+      });
+      expect(defaults.TRUST_PROXY_HOPS).toBe(1);
+
+      const multiHop = parseEnv({
+        APP_MODE: "demo",
+        SESSION_SECRET: validSecret,
+        PUBLIC_ORIGIN: validOrigin,
+        TRUST_PROXY_HOPS: "2"
+      });
+      expect(multiHop.TRUST_PROXY_HOPS).toBe(2);
+    });
+
+    it("rejects invalid TRUST_PROXY_HOPS values", () => {
+      for (const invalid of ["-1", "1.5", "11", "abc"]) {
+        expect(() =>
+          parseEnv({
+            APP_MODE: "demo",
+            SESSION_SECRET: validSecret,
+            PUBLIC_ORIGIN: validOrigin,
+            TRUST_PROXY_HOPS: invalid
+          })
+        ).toThrow();
+      }
+    });
+  });
 });

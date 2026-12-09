@@ -24,6 +24,7 @@ const envSchema = z.object({
     .transform((val) => val.split(",").map((s) => s.trim())),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().positive().default(60000),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().positive().default(10),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters long"),
   PUBLIC_ORIGIN: z.string().url("PUBLIC_ORIGIN must be a valid URL").transform((val) => {
     try {
