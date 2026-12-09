@@ -16,6 +16,9 @@ import { mountOrb } from "./orb.js";
 const REQUEST_TIMEOUT_MS = 45000;
 const SESSION_OP_TIMEOUT_MS = 15000;
 const DEFAULT_RETRY_AFTER_SECONDS = 60;
+const COLD_START_MAX_RETRIES = 3;
+const COLD_START_RETRY_DELAY_MS = 2500;
+const TRANSIENT_GATEWAY_STATUSES = new Set([502, 503, 504]);
 
 function generateId(prefix = "id_") {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -273,7 +276,8 @@ export function initConsole() {
   }
 
   /**
-   * Bootstraps or recovers conversation session with 15000ms deadline.
+   * Bootstraps or recovers conversation session with 15000ms per-attempt deadline
+   * and bounded automatic retry on transient gateway cold-start statuses (502/503/504).
    */
   async function bootstrapSession() {
     if (sessionStatus === "chatPending" || isSessionOpInProgress) {
@@ -285,52 +289,77 @@ export function initConsole() {
     sessionStatus = "initializing";
     updateControlState();
 
-    const abortController = new AbortController();
-    const timeoutId = setTimeout(() => {
-      abortController.abort();
-    }, SESSION_OP_TIMEOUT_MS);
+    let abortController = null;
+    let timeoutId = null;
 
     try {
-      // 1. Fetch server capabilities with deadline
-      const capRes = await fetch("/capabilities", {
-        signal: abortController.signal,
-        credentials: "same-origin"
-      });
-      if (!capRes.ok) {
-        throw new Error("Failed to load server capabilities");
+      for (let attempt = 0; attempt <= COLD_START_MAX_RETRIES; attempt += 1) {
+        abortController = new AbortController();
+        timeoutId = setTimeout(() => {
+          abortController.abort();
+        }, SESSION_OP_TIMEOUT_MS);
+
+        try {
+          // 1. Fetch server capabilities with deadline
+          const capRes = await fetch("/capabilities", {
+            signal: abortController.signal,
+            credentials: "same-origin"
+          });
+          if (TRANSIENT_GATEWAY_STATUSES.has(capRes.status) && attempt < COLD_START_MAX_RETRIES) {
+            throw Object.assign(new Error("Assistant backend is waking up"), { isTransientColdStart: true });
+          }
+          if (!capRes.ok) {
+            throw new Error("Failed to load server capabilities");
+          }
+          let capData;
+          try {
+            capData = await capRes.json();
+          } catch {
+            throw new Error("Invalid capabilities response format");
+          }
+
+          if (!isValidCapabilities(capData)) {
+            capabilities = null;
+            throw new Error("Invalid or unsupported server capabilities");
+          }
+
+          if (opId !== activeOpId) return;
+
+          capabilities = capData;
+          updateModeDisclosure(capData.mode);
+
+          // 2. Initialize anonymous server session with deadline
+          const sessRes = await fetch("/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: abortController.signal,
+            credentials: "same-origin"
+          });
+          if (TRANSIENT_GATEWAY_STATUSES.has(sessRes.status) && attempt < COLD_START_MAX_RETRIES) {
+            throw Object.assign(new Error("Assistant backend is waking up"), { isTransientColdStart: true });
+          }
+          if (sessRes.status !== 204) {
+            throw new Error(`Failed to initialize session (status: ${sessRes.status})`);
+          }
+
+          if (opId !== activeOpId) return;
+
+          // Apply consistent successful rotation
+          applySuccessfulRotation(capData.mode);
+          return;
+        } catch (attemptErr) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+          if (attemptErr?.isTransientColdStart && attempt < COLD_START_MAX_RETRIES && opId === activeOpId) {
+            if (statusText) statusText.textContent = "Waking assistant…";
+            inputField.placeholder = "Waking assistant…";
+            await new Promise((resolve) => setTimeout(resolve, COLD_START_RETRY_DELAY_MS));
+            if (opId !== activeOpId) return;
+            continue;
+          }
+          throw attemptErr;
+        }
       }
-      let capData;
-      try {
-        capData = await capRes.json();
-      } catch {
-        throw new Error("Invalid capabilities response format");
-      }
-
-      if (!isValidCapabilities(capData)) {
-        capabilities = null;
-        throw new Error("Invalid or unsupported server capabilities");
-      }
-
-      if (opId !== activeOpId) return;
-
-      capabilities = capData;
-      updateModeDisclosure(capData.mode);
-
-      // 2. Initialize anonymous server session with deadline
-      const sessRes = await fetch("/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: abortController.signal,
-        credentials: "same-origin"
-      });
-      if (sessRes.status !== 204) {
-        throw new Error(`Failed to initialize session (status: ${sessRes.status})`);
-      }
-
-      if (opId !== activeOpId) return;
-
-      // Apply consistent successful rotation
-      applySuccessfulRotation(capData.mode);
     } catch (err) {
       capabilities = null;
       if (opId !== activeOpId) return;
@@ -339,10 +368,10 @@ export function initConsole() {
       updateModeDisclosure("unavailable");
       updateControlState();
 
-      const isTimeout = abortController.signal.aborted;
+      const isTimeout = Boolean(abortController?.signal?.aborted);
       showInitError(isTimeout ? "Session initialization timed out. Please retry." : (err.message || "Failed to initialize conversation session."));
     } finally {
-      clearTimeout(timeoutId);
+      if (timeoutId) clearTimeout(timeoutId);
       isSessionOpInProgress = false;
     }
   }

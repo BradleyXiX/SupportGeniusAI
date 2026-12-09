@@ -18,6 +18,16 @@ import {
 } from './marketing/motion-policy.js';
 
 export function initLanding() {
+  // Silent non-blocking backend warmup so Render wakes while visitors read the landing page.
+  // Fails silently and never blocks rendering, navigation, or CSP.
+  try {
+    if (typeof fetch === 'function') {
+      fetch('/health', { method: 'GET', credentials: 'omit', cache: 'no-store' }).catch(() => {});
+    }
+  } catch {
+    // Ignore warmup failures in restricted or offline contexts
+  }
+
   // Smooth in-page anchor navigation preserving native URL fragments & history
   const scrollToTarget = (targetEl, updateHistory = false, targetId = '') => {
     if (!targetEl) return;

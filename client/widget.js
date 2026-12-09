@@ -13,6 +13,9 @@ import {
 
 const REQUEST_TIMEOUT_MS = 45000;
 const SESSION_OP_TIMEOUT_MS = 15000;
+const COLD_START_MAX_RETRIES = 3;
+const COLD_START_RETRY_DELAY_MS = 2500;
+const TRANSIENT_GATEWAY_STATUSES = new Set([502, 503, 504]);
 
 export const WIDGET_STARTER_QUESTIONS = Object.freeze([
   "What is your returns policy?",
@@ -452,39 +455,63 @@ export function mountSupportWidget(options = {}) {
     sessionStatus = "initializing";
     updateControls();
 
-    const abortController = new AbortController();
-    const timeoutId = setTimeout(() => abortController.abort(), SESSION_OP_TIMEOUT_MS);
+    let abortController = null;
+    let timeoutId = null;
 
     try {
-      const capRes = await fetchFn("/capabilities", {
-        signal: abortController.signal,
-        credentials: "same-origin"
-      });
-      if (!capRes.ok) {
-        throw new Error("Failed to load assistant configuration.");
-      }
-      const capData = await capRes.json();
-      if (!isValidWidgetCapabilities(capData)) {
-        capabilities = null;
-        throw new Error("Unsupported assistant configuration.");
-      }
+      for (let attempt = 0; attempt <= COLD_START_MAX_RETRIES; attempt += 1) {
+        abortController = new AbortController();
+        timeoutId = setTimeout(() => abortController.abort(), SESSION_OP_TIMEOUT_MS);
 
-      if (opId !== activeOpId || isDestroyed) return;
-      capabilities = capData;
-      applyModeUI(capData.mode);
+        try {
+          const capRes = await fetchFn("/capabilities", {
+            signal: abortController.signal,
+            credentials: "same-origin"
+          });
+          if (TRANSIENT_GATEWAY_STATUSES.has(capRes.status) && attempt < COLD_START_MAX_RETRIES) {
+            throw Object.assign(new Error("Assistant backend is waking up"), { isTransientColdStart: true });
+          }
+          if (!capRes.ok) {
+            throw new Error("Failed to load assistant configuration.");
+          }
+          const capData = await capRes.json();
+          if (!isValidWidgetCapabilities(capData)) {
+            capabilities = null;
+            throw new Error("Unsupported assistant configuration.");
+          }
 
-      const sessRes = await fetchFn("/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: abortController.signal,
-        credentials: "same-origin"
-      });
-      if (sessRes.status !== 204) {
-        throw new Error(`Failed to initialize session (status: ${sessRes.status}).`);
+          if (opId !== activeOpId || isDestroyed) return;
+          capabilities = capData;
+          applyModeUI(capData.mode);
+
+          const sessRes = await fetchFn("/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: abortController.signal,
+            credentials: "same-origin"
+          });
+          if (TRANSIENT_GATEWAY_STATUSES.has(sessRes.status) && attempt < COLD_START_MAX_RETRIES) {
+            throw Object.assign(new Error("Assistant backend is waking up"), { isTransientColdStart: true });
+          }
+          if (sessRes.status !== 204) {
+            throw new Error(`Failed to initialize session (status: ${sessRes.status}).`);
+          }
+
+          if (opId !== activeOpId || isDestroyed) return;
+          applySuccessfulRotation(capData.mode, shouldFocusInput);
+          return;
+        } catch (attemptErr) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+          if (attemptErr?.isTransientColdStart && attempt < COLD_START_MAX_RETRIES && opId === activeOpId && !isDestroyed) {
+            inputEl.placeholder = "Waking assistant...";
+            await new Promise((resolve) => setTimeout(resolve, COLD_START_RETRY_DELAY_MS));
+            if (opId !== activeOpId || isDestroyed) return;
+            continue;
+          }
+          throw attemptErr;
+        }
       }
-
-      if (opId !== activeOpId || isDestroyed) return;
-      applySuccessfulRotation(capData.mode, shouldFocusInput);
     } catch (err) {
       capabilities = null;
       if (opId !== activeOpId || isDestroyed) return;
@@ -492,12 +519,12 @@ export function mountSupportWidget(options = {}) {
       applyModeUI("unavailable");
       updateControls();
       clearMessages();
-      const message = abortController.signal.aborted
+      const message = abortController?.signal?.aborted
         ? "Session initialization timed out. Please click Reset to retry."
         : (err?.message || "Failed to initialize conversation session.");
       appendMessage(message, false, { isError: true, showRecoveryAction: true });
     } finally {
-      clearTimeout(timeoutId);
+      if (timeoutId) clearTimeout(timeoutId);
       isSessionOpInProgress = false;
     }
   }
