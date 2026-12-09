@@ -23,6 +23,9 @@ pids
 test-results/
 playwright-report/
 
+# Local hosting CLI state
+.netlify/
+
 # OS generated files
 .DS_Store
 .DS_Store?
